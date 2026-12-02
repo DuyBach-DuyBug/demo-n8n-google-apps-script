@@ -1,0 +1,288 @@
+{
+  "name": "Task Intake: Webhook -> Google Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cong-viec-moi",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6bcde7d9-7148-49a4-b4d7-00692fd54d78",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "1df501ce-f490-4a90-828d-1b9da2f1b388"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a0414f0-20b2-4a5a-9343-bffc58dfa635",
+              "name": "ten",
+              "value": "={{ String($json.body.ten ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "92567e52-2ced-42f5-8caa-add084d52f69",
+              "name": "email",
+              "value": "={{ String($json.body.email ?? '').trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "2a84d597-83b4-4152-b1d1-8c1836fe2884",
+              "name": "congViec",
+              "value": "={{ String($json.body.congViec ?? '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "27e944df-ee57-44e7-9076-ca6185b161dd",
+      "name": "Clean Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7f4d289b-e644-4aef-954f-32ebf4a67d17",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "79f7724f-4def-49ab-af67-bca2474f7209",
+              "leftValue": "={{ $json.congViec }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e2155fe1-4e5f-4523-a3ff-c1fcdfa75e34",
+      "name": "Is Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "REPLACE_WITH_APPS_SCRIPT_WEB_APP_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"secret\": \"REPLACE_WITH_SECRET_KEY\",\n  \"ten\": {{ JSON.stringify($json.ten) }},\n  \"email\": {{ JSON.stringify($json.email) }},\n  \"congViec\": {{ JSON.stringify($json.congViec) }}\n}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "07be6264-291b-4497-bade-62da1b79672c",
+      "name": "Save to Google Sheet (Apps Script)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "241d8d79-ec53-44a4-8a61-9ef3818747a7",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f395ac82-2e41-4150-bb8b-e08494c8895f",
+      "name": "Saved OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"saved\", \"row\": $json.row } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "0ca131a0-f916-41be-a2b3-ef9055d96afc",
+      "name": "Respond: Saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"error\", \"message\": $json.error || \"Apps Script error\" } }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "90128a4e-a611-4b95-a668-0a66f9e64b42",
+      "name": "Respond: Apps Script Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"error\", \"message\": \"Thiếu email hợp lệ hoặc nội dung công việc\" } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "90ae5c90-d9dd-44a5-a18e-764b2e865c46",
+      "name": "Respond: Invalid Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Data": {
+      "main": [
+        [
+          {
+            "node": "Is Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Valid?": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheet (Apps Script)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheet (Apps Script)": {
+      "main": [
+        [
+          {
+            "node": "Saved OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saved OK?": {
+      "main": [
+        [
+          {
+            "node": "Respond: Saved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: Apps Script Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

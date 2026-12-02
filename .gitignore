@@ -1,0 +1,14 @@
+# Secrets & local config – never commit
+.env
+.clasp.json
+.clasprc.json
+*.secret.json
+
+# n8n exports that may still contain real secrets
+n8n/*.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+node_modules/
